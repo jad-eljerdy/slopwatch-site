@@ -1,6 +1,16 @@
 // Newest first. Use the public GitHub tag and its publication date in UTC.
 export const releases = [
   {
+    tag: "v1.2.1",
+    date: "2026-11-27",
+    title: "Ultra plan labels and tooltips on subscription bars",
+    changes: [
+      "Slopwatch reads the plan name from the matching Claude account and organization. This fixes an Ultra account showing Max 5x.",
+      "Hover over a bar under Subscription limits to open its model usage graph. The graph uses the selected history period. The Fable bar shows only Fable models. The top histogram stays in place.",
+      "Fable appears above Weekly in the Claude panel. On Ultra, the menu bar uses Fable in the five-hour position when there is no current five-hour reading. Weekly stays on the lower line in the two-line view.",
+    ],
+  },
+  {
     tag: "v1.2.0",
     date: "2026-11-27",
     title: "Plan labels, Fable limits, and usage by model",

@@ -82,7 +82,7 @@ export default function Page() {
             </p>
             <DownloadLink />
             <div className="compat">
-              Free · macOS 26+ · Apple silicon &amp; Intel · <a href="/changelog#v1.2.0">v1.2.0</a>
+              Free · macOS 26+ · Apple silicon &amp; Intel · <a href="/changelog#v1.2.1">v1.2.1</a>
             </div>
           </div>
           <Preview />
@@ -96,7 +96,7 @@ export default function Page() {
               {[
                 [
                   PanelTop, "Quota beside the clock",
-                  "Show Codex, Claude, or both in your menu bar. Claude shows its five-hour balance by default. Codex shows its lowest remaining balance. Choose five-hour above weekly in General settings to see both readings for either provider.",
+                  "Show Codex, Claude, or both in your menu bar. Claude shows its five-hour balance by default. On Ultra, Fable takes its place when there is no five-hour reading. Codex shows its lowest remaining balance. Choose five-hour above weekly in General settings to see both readings for either provider.",
                 ],
                 [
                   Timer, "Five-hour and weekly limits",
@@ -104,7 +104,7 @@ export default function Page() {
                 ],
                 [
                   ChartNoAxesColumnIncreasing, "Tokens and API value",
-                  "Compare the last 12 hours, 24 hours, 7 days, or 30 days. Hover over a bar to compare each model’s tokens in that interval with its total for the selected period. Filter by provider to see its tokens and estimated API cost.",
+                  "Compare the last 12 hours, 24 hours, 7 days, or 30 days. Hover over a provider’s subscription limit bar to see its model usage graph for the selected period. Filter by provider to see its tokens and estimated API cost.",
                 ],
                 [
                   Settings2, "Checks on your schedule",

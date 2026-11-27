@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useId, useState } from "react";
 import { Timer, Wifi, BatteryFull, SlidersHorizontal } from "lucide-react";
 
 const samples = [
@@ -42,23 +42,13 @@ const samples = [
   },
 ];
 const rows = [
-  {
-    name: "Codex",
-    plan: "Pro Lite",
-    icon: "codex",
-    used: 32,
-    label: "Weekly",
-    reset: "Fri 2:30 PM",
-  },
-  {
-    name: "Claude",
-    plan: "Max 5x",
-    icon: "claude",
-    used: 58,
-    label: "5-hour",
-    reset: "4:10 PM",
-  },
+  { name: "Codex", icon: "codex", plan: "Pro Lite",
+    limits: [{ label: "Weekly", left: 68, reset: "Fri 2:30 PM" }] },
+  { name: "Claude", icon: "claude", plan: "Ultra",
+    limits: [{ label: "Fable", left: 74, reset: "Fri 2:30 PM" }, { label: "Weekly", left: 42, reset: "Fri 2:30 PM" }] },
 ];
+const modelNames = ["GPT-6.2 Sol", "GPT-6.2 Astra", "Fable 5.2", "Opus 5"];
+const colors = ["#86d8b3", "#a9bdf9", "#f3aa74", "#d7a7e7"];
 const periodsInHours = [12, 24, 168, 720];
 const exampleEnd = Date.UTC(2026, 10, 24, 10, 42);
 const timeFormat = new Intl.DateTimeFormat("en-US", {
@@ -66,67 +56,77 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
 });
 const countFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 
-function ActivityBars({ data, hours }) {
-  const [selected, setSelected] = useState(null);
-  const buttons = useRef([]);
+function modelCounts(data) {
   const sum = data.bars.reduce((a, b) => a + b, 0);
-  const tokens = data.total;
   let cumulative = 0;
-  const counts = data.bars.map((weight, i) => {
-    const before = Math.round(tokens * cumulative / sum);
+  return data.bars.map((weight, i) => {
+    const before = Math.round(data.total * cumulative / sum);
     cumulative += weight;
-    const count = Math.round(tokens * cumulative / sum) - before;
-    const fable = Math.round(count * (0.15 + (i % 6) * 0.12));
-    return [count - fable, fable];
+    const count = Math.round(data.total * cumulative / sum) - before;
+    const claude = Math.round(count * (0.15 + (i % 6) * 0.12));
+    const fable = Math.round(claude * (0.2 + (i % 4) * 0.15));
+    const sol = Math.round((count - claude) * (0.4 + (i % 3) * 0.15));
+    return [sol, count - claude - sol, fable, claude - fable];
   });
-  const fableTotal = counts.reduce((total, pair) => total + pair[1], 0);
-  const totals = [tokens - fableTotal, fableTotal];
-  const binDuration = hours * 3600000 / counts.length;
-  function timeRange(i) {
-    const start = exampleEnd - (counts.length - i) * binDuration;
-    return timeFormat.formatRange(start, start + binDuration);
-  }
+}
 
-  return (
-    <div className="chart-preview" onPointerLeave={() => setSelected(null)}
-      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSelected(null); }}>
-      <div className="bars" role="group" aria-label="Token activity by model">
-        {data.bars.map((weight, i) => (
-          <button type="button" key={i} ref={el => { buttons.current[i] = el; }}
-            aria-label={timeRange(i) + ", GPT " + counts[i][0] + " tokens, Fable " + counts[i][1] + " tokens"}
-            tabIndex={i === (selected ?? 0) ? 0 : -1} data-active={selected === i}
-            onPointerEnter={() => setSelected(i)} onFocus={() => setSelected(i)} onClick={() => setSelected(i)}
-            onKeyDown={event => {
-              if (event.key === "Escape") setSelected(null);
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-              event.preventDefault();
-              const next = Math.min(counts.length - 1, Math.max(0, i + (event.key === "ArrowRight" ? 1 : -1)));
-              buttons.current[next].focus();
-            }}>
-            <i style={{ height: weight / Math.max(...data.bars) * 100 + "%" }}>
-              <span style={{ height: counts[i][1] / (counts[i][0] + counts[i][1]) * 100 + "%" }} />
-            </i>
-          </button>
-        ))}
+function Bars({ counts, models }) {
+  const totals = counts.map(bin => models.reduce((n, m) => n + bin[m], 0));
+  const peak = Math.max(1, ...totals);
+  return <div className="bars" aria-hidden="true">
+    {counts.map((bin, i) => <i key={i} style={{ height: totals[i] / peak * 100 + "%" }}>
+      {models.map(m => <span key={m} style={{ height: bin[m] / Math.max(1, totals[i]) * 100 + "%", background: colors[m] }} />)}
+    </i>)}
+  </div>;
+}
+
+function UsageMeter({ row, limit, data, counts, hours, active, select }) {
+  const id = row.icon + "-" + limit.label;
+  const tooltipId = useId();
+  const open = active === id;
+  const [bin, setBin] = useState(null);
+  const models = row.icon === "codex" ? [0, 1] : limit.label === "Fable" ? [2] : [2, 3];
+  const duration = hours * 3600000 / counts.length;
+  function close() {
+    select(current => current === id ? null : current);
+    setBin(null);
+  }
+  return <div className="usage-meter" onPointerLeave={close}
+    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}
+    onKeyDown={e => { if (e.key === "Escape") close(); }}>
+    <button type="button" className="meter-trigger" aria-describedby={open ? tooltipId : undefined}
+      aria-label={row.name + " " + limit.label + ", " + limit.left + "% left. Show model usage."}
+      onPointerEnter={() => select(id)} onFocus={() => select(id)} onClick={() => select(id)}>
+      <span className="meter-label"><span>{limit.label}</span><span>{limit.left}% left</span></span>
+      <span className="progress"><i style={{width: limit.left + "%"}} /></span>
+      <span className="meter-reset">Resets {limit.reset}</span>
+    </button>
+    {open && <div className="chart-reading" role="tooltip" id={tooltipId}>
+      <strong>{row.name} · {limit.label}</strong><span className="reading-period">{data.period}</span>
+      <div>Local tokens by model</div>
+      <div onPointerMove={e => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        setBin(Math.min(counts.length - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * counts.length))));
+      }} onPointerLeave={() => setBin(null)}>
+        <Bars counts={counts} models={models} />
       </div>
       <div className="axis"><span>{data.start}</span><span>Now</span></div>
-      {selected !== null && (
-        <div className="chart-reading" aria-live="polite">
-          <strong>{timeRange(selected)}</strong>
-          <table><thead><tr><th>Model</th><th>Bar tokens</th><th>{data.period} tokens</th></tr></thead>
-            <tbody>{["GPT-6.2 Sol", "Fable 5.2"].map((model, i) => (
-              <tr key={model}><th scope="row">{model}</th><td>{countFormat.format(counts[selected][i])}</td><td>{countFormat.format(totals[i])}</td></tr>
-            ))}</tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
+      {bin !== null && <div>{timeFormat.formatRange(exampleEnd - (counts.length - bin) * duration, exampleEnd - (counts.length - 1 - bin) * duration)}</div>}
+      <table><thead><tr><th>Model</th>{bin !== null && <th>Bar tokens</th>}<th>{data.period} tokens</th></tr></thead>
+        <tbody>{models.map(m => <tr key={m}><th scope="row"><i style={{background: colors[m]}}/>{modelNames[m]}</th>
+          {bin !== null && <td>{countFormat.format(counts[bin][m])}</td>}
+          <td>{countFormat.format(counts.reduce((n, b) => n + b[m], 0))}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
+  </div>;
 }
 
 export default function Preview() {
   const [index, setIndex] = useState(1);
   const data = samples[index];
+  const counts = modelCounts(data);
+  const [active, select] = useState(null);
   return (
     <figure
       className="preview"
@@ -138,7 +138,7 @@ export default function Preview() {
       </div>
       <div className="macbar" aria-hidden="true">
         <div className="preview-glance">
-          {rows.map(row => <span key={row.icon}><img src={"/" + row.icon + ".png"} width="16" height="16" alt="" />{100 - row.used}%</span>)}
+          {rows.map(row => <span key={row.icon}><img src={"/" + row.icon + ".png"} width="16" height="16" alt="" /><span className="glance-values">{row.limits.map(l => <small key={l.label}>{l.left}%</small>)}</span></span>)}
         </div>
         <Wifi size={17} />
         <BatteryFull size={20} />
@@ -159,7 +159,7 @@ export default function Preview() {
               <button
                 key={s.period}
                 aria-pressed={i === index}
-                onClick={() => setIndex(i)}
+                onClick={() => { setIndex(i); select(null); }}
               >
                 {s.period}
               </button>
@@ -177,7 +177,8 @@ export default function Preview() {
               <strong>{data.cost}</strong>
             </div>
           </div>
-          <ActivityBars key={data.period} data={data} hours={periodsInHours[index]} />
+          <Bars counts={counts} models={[0, 1, 2, 3]} />
+          <div className="axis"><span>{data.start}</span><span>Now</span></div>
         </div>
         <div className="quotatitle">Subscription limits</div>
         {rows.map((row) => (
@@ -192,21 +193,9 @@ export default function Preview() {
                 />
                 {row.name} <small className="plan-pill">{row.plan}</small>
               </b>
-              <span>{row.label}</span>
             </div>
-            <div className="progress">
-              <i style={{ width: (100 - row.used) + "%" }} />
-            </div>
-            <div className="reset">
-              <span>{100 - row.used}% left</span>
-              <span>Resets {row.reset}</span>
-            </div>
-            {row.icon === "claude" && (
-              <div className="fable-meter">
-                <div className="reset"><span>Weekly · Fable</span><span>74% left</span></div>
-                <div className="progress"><i style={{ width: "74%" }} /></div>
-              </div>
-            )}
+            {row.limits.map(limit => <UsageMeter key={data.period + limit.label} row={row} limit={limit} data={data}
+              counts={counts} hours={periodsInHours[index]} active={active} select={select} />)}
           </div>
         ))}
       </div>
