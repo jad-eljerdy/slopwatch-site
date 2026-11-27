@@ -19,7 +19,7 @@ const faqs = [
   ],
   [
     "Which subscription limits can I see?",
-    "Slopwatch shows the five-hour and weekly windows that each provider reports. The panel shows how much is left by default. You can switch to percentage used in General settings. Reset times appear when the provider reports them.",
+    "Slopwatch shows the five-hour and weekly windows that each provider reports. The panel shows how much is left by default. Claude also shows a weekly Fable percentage when your account reports that limit. You can switch to percentage used in General settings. Reset times appear when the provider reports them.",
   ],
   [
     "How does Slopwatch estimate API cost?",
@@ -77,12 +77,12 @@ export default function Page() {
             </h1>
             <p>
               See how much Codex and Claude Code usage you have left beside the
-              clock on your Mac. Open the panel for reset times, token counts, and
-              the value of your usage at API prices.
+              clock on your Mac. Open the panel to see your plan, reset times,
+              and token usage by model.
             </p>
             <DownloadLink />
             <div className="compat">
-              Free · macOS 26+ · Apple silicon &amp; Intel
+              Free · macOS 26+ · Apple silicon &amp; Intel · <a href="/changelog#v1.2.0">v1.2.0</a>
             </div>
           </div>
           <Preview />
@@ -100,11 +100,11 @@ export default function Page() {
                 ],
                 [
                   Timer, "Five-hour and weekly limits",
-                  "Open the panel to see how much each window has left and when it resets. A dash in the menu bar means the provider has no current reading.",
+                  "The pill beside each provider shows your plan. Check each limit and its reset time. Claude shows a separate weekly Fable meter when your account reports one.",
                 ],
                 [
                   ChartNoAxesColumnIncreasing, "Tokens and API value",
-                  "Compare the last 12 hours, 24 hours, 7 days, or 30 days. View both providers together or select one. Slopwatch includes compressed Codex history and applies model-specific API prices.",
+                  "Compare the last 12 hours, 24 hours, 7 days, or 30 days. Hover over a bar to compare each model’s tokens in that interval with its total for the selected period. Filter by provider to see its tokens and estimated API cost.",
                 ],
                 [
                   Settings2, "Checks on your schedule",

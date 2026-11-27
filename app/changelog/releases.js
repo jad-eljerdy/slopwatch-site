@@ -1,6 +1,28 @@
 // Newest first. Use the public GitHub tag and its publication date in UTC.
 export const releases = [
   {
+    tag: "v1.2.0",
+    date: "2026-11-27",
+    title: "Plan labels, Fable limits, and usage by model",
+    changes: [
+      "See your subscription plan beside Codex or Claude when the provider reports it.",
+      "Claude shows a weekly Fable meter when your account reports a Fable limit. The meter follows your Used or Remaining setting.",
+      "Hover over an activity bar to compare each model’s tokens in that bar with its total for the selected 12 hours, 24 hours, 7 days, or 30 days. You can also focus the chart and use the arrow keys. The chart follows the provider filter.",
+    ],
+  },
+  {
+    tag: "v1.1.14",
+    date: "2026-11-24",
+    title: "Codex 0.172.0 compatibility",
+    changes: ["Verified sign-in, quota requests, and token counts with Codex 0.172.0. Confirmed that Slopwatch counts each response once when the CLI also reports cumulative usage."],
+  },
+  {
+    tag: "v1.1.13",
+    date: "2026-11-24",
+    title: "Claude Code 2.1.331 compatibility",
+    changes: ["Verified sign-in, usage requests, and local token counts with Claude Code 2.1.331. Checked the bundled API rates and cache pricing."],
+  },
+  {
     tag: "v1.1.12",
     date: "2026-11-21",
     title: "Lower CPU use in the menu bar",
