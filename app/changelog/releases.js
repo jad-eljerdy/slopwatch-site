@@ -1,6 +1,15 @@
 // Newest first. Use the public GitHub tag and its publication date in UTC.
 export const releases = [
   {
+    tag: "v1.2.2",
+    date: "2026-11-27",
+    title: "Stable model usage tooltips on provider info buttons",
+    changes: [
+      "Rest the pointer on a provider’s info button to see all its models for the selected period. The graph, model names, token counts, and shares appear together. Moving across the graph keeps the labels in place.",
+      "Slopwatch draws the tooltip inside the menu window. This fixes the crash when moving quickly between tooltips and removes the extra graph border. Clicking the info button still opens source details.",
+    ],
+  },
+  {
     tag: "v1.2.1",
     date: "2026-11-27",
     title: "Ultra plan labels and tooltips on subscription bars",

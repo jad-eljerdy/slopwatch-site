@@ -1,6 +1,6 @@
 "use client";
-import { useId, useState } from "react";
-import { Timer, Wifi, BatteryFull, SlidersHorizontal } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Timer, Wifi, BatteryFull, SlidersHorizontal, Info } from "lucide-react";
 
 const samples = [
   {
@@ -49,11 +49,6 @@ const rows = [
 ];
 const modelNames = ["GPT-6.2 Sol", "GPT-6.2 Astra", "Fable 5.2", "Opus 5"];
 const colors = ["#86d8b3", "#a9bdf9", "#f3aa74", "#d7a7e7"];
-const periodsInHours = [12, 24, 168, 720];
-const exampleEnd = Date.UTC(2026, 10, 24, 10, 42);
-const timeFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "UTC",
-});
 const countFormat = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 });
 
 function modelCounts(data) {
@@ -80,42 +75,43 @@ function Bars({ counts, models }) {
   </div>;
 }
 
-function UsageMeter({ row, limit, data, counts, hours, active, select }) {
-  const id = row.icon + "-" + limit.label;
+function ProviderInfo({ row, data, counts, active, select }) {
   const tooltipId = useId();
-  const open = active === id;
-  const [bin, setBin] = useState(null);
-  const models = row.icon === "codex" ? [0, 1] : limit.label === "Fable" ? [2] : [2, 3];
-  const duration = hours * 3600000 / counts.length;
-  function close() {
-    select(current => current === id ? null : current);
-    setBin(null);
+  const timer = useRef(null);
+  const open = active === row.icon;
+  const models = row.icon === "codex" ? [0, 1] : [2, 3];
+  const totals = models.map(m => counts.reduce((n, bin) => n + bin[m], 0));
+  const total = totals.reduce((a, b) => a + b, 0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  function show() {
+    clearTimeout(timer.current);
+    select(row.icon);
   }
-  return <div className="usage-meter" onPointerLeave={close}
-    onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) close(); }}
-    onKeyDown={e => { if (e.key === "Escape") close(); }}>
-    <button type="button" className="meter-trigger" aria-describedby={open ? tooltipId : undefined}
-      aria-label={row.name + " " + limit.label + ", " + limit.left + "% left. Show model usage."}
-      onPointerEnter={() => select(id)} onFocus={() => select(id)} onClick={() => select(id)}>
-      <span className="meter-label"><span>{limit.label}</span><span>{limit.left}% left</span></span>
-      <span className="progress"><i style={{width: limit.left + "%"}} /></span>
-      <span className="meter-reset">Resets {limit.reset}</span>
+  function close() {
+    clearTimeout(timer.current);
+    select(current => current === row.icon ? null : current);
+  }
+  function schedule(action, delay) {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(action, delay);
+  }
+
+  return <div className="preview-info" onPointerLeave={() => schedule(close, 400)}
+    onBlur={close} onKeyDown={e => { if (e.key === "Escape") close(); }}>
+    <button type="button" className="info-trigger" aria-label={row.name + " usage information"}
+      aria-describedby={open ? tooltipId : undefined}
+      onPointerEnter={() => schedule(show, 220)} onFocus={show} onClick={show}>
+      <Info size={16} aria-hidden="true" />
     </button>
-    {open && <div className="chart-reading" role="tooltip" id={tooltipId}>
-      <strong>{row.name} · {limit.label}</strong><span className="reading-period">{data.period}</span>
-      <div>Local tokens by model</div>
-      <div onPointerMove={e => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        setBin(Math.min(counts.length - 1, Math.max(0, Math.floor((e.clientX - rect.left) / rect.width * counts.length))));
-      }} onPointerLeave={() => setBin(null)}>
-        <Bars counts={counts} models={models} />
-      </div>
+    {open && <div className="chart-reading" role="tooltip" id={tooltipId}
+      onPointerEnter={() => clearTimeout(timer.current)}>
+      <strong>{row.name} usage</strong><span className="reading-period">{data.period}</span>
+      <div>Local tokens by model <span className="reading-period">{countFormat.format(total)}</span></div>
+      <Bars counts={counts} models={models} />
       <div className="axis"><span>{data.start}</span><span>Now</span></div>
-      {bin !== null && <div>{timeFormat.formatRange(exampleEnd - (counts.length - bin) * duration, exampleEnd - (counts.length - 1 - bin) * duration)}</div>}
-      <table><thead><tr><th>Model</th>{bin !== null && <th>Bar tokens</th>}<th>{data.period} tokens</th></tr></thead>
-        <tbody>{models.map(m => <tr key={m}><th scope="row"><i style={{background: colors[m]}}/>{modelNames[m]}</th>
-          {bin !== null && <td>{countFormat.format(counts[bin][m])}</td>}
-          <td>{countFormat.format(counts.reduce((n, b) => n + b[m], 0))}</td>
+      <table><thead><tr><th>Model</th><th>Share</th><th>{data.period} tokens</th></tr></thead>
+        <tbody>{models.map((m, i) => <tr key={m}><th scope="row"><i style={{background: colors[m]}}/>{modelNames[m]}</th>
+          <td>{Math.round(100 * totals[i] / total)}%</td><td>{countFormat.format(totals[i])}</td>
         </tr>)}</tbody>
       </table>
     </div>}
@@ -193,9 +189,13 @@ export default function Preview() {
                 />
                 {row.name} <small className="plan-pill">{row.plan}</small>
               </b>
+              <ProviderInfo key={data.period} row={row} data={data} counts={counts} active={active} select={select} />
             </div>
-            {row.limits.map(limit => <UsageMeter key={data.period + limit.label} row={row} limit={limit} data={data}
-              counts={counts} hours={periodsInHours[index]} active={active} select={select} />)}
+            {row.limits.map(limit => <div className="usage-meter" key={limit.label}>
+              <span className="meter-label"><span>{limit.label}</span><span>{limit.left}% left</span></span>
+              <span className="progress"><i style={{width: limit.left + "%"}} /></span>
+              <span className="meter-reset">Resets {limit.reset}</span>
+            </div>)}
           </div>
         ))}
       </div>

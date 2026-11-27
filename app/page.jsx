@@ -82,7 +82,7 @@ export default function Page() {
             </p>
             <DownloadLink />
             <div className="compat">
-              Free · macOS 26+ · Apple silicon &amp; Intel · <a href="/changelog#v1.2.1">v1.2.1</a>
+              Free · macOS 26+ · Apple silicon &amp; Intel · <a href="/changelog#v1.2.2">v1.2.2</a>
             </div>
           </div>
           <Preview />
@@ -104,7 +104,7 @@ export default function Page() {
                 ],
                 [
                   ChartNoAxesColumnIncreasing, "Tokens and API value",
-                  "Compare the last 12 hours, 24 hours, 7 days, or 30 days. Hover over a provider’s subscription limit bar to see its model usage graph for the selected period. Filter by provider to see its tokens and estimated API cost.",
+                  "Compare the last 12 hours, 24 hours, 7 days, or 30 days. Rest the pointer on the provider’s info button to see its graph, token counts, and share for each model in the selected period. Filter by provider to see its tokens and estimated API cost.",
                 ],
                 [
                   Settings2, "Checks on your schedule",
